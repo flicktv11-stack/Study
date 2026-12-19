@@ -2,11 +2,14 @@ import urllib.request
 import json
 
 INDEX_URL = "https://biologychamp.co.in"
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Referer": "https://biologychamp.co.in"
+}
 
 def fetch_json(url):
     req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 def main():
@@ -35,7 +38,6 @@ def main():
                     if link and (".m3u8" in link or ".mp4" in link or "http" in link):
                         group = f"{sec_name} - {batch_name}"
                         full_title = f"[{subject}] {title}" if subject else title
-                        # Special characters clean karna
                         full_title = full_title.replace(",", " ")
                         group = group.replace('"', "'")
                         
