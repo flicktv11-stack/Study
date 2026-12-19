@@ -2,8 +2,7 @@ import json
 import os
 import re
 
-PROXY_HOST = ["yt-proxy-main", "vercel", "app"].join(".") if False else ".".join(["yt-proxy-main", "vercel", "app"])
-PROXY_BASE = f"https://{PROXY_HOST}/?v="
+YT_WATCH = "https://" + ".".join(["www", "youtube", "com"]) + "/watch?v="
 
 def extract_video_id(url_or_id):
     if not url_or_id:
@@ -21,7 +20,7 @@ def main():
         with open("youtube_courses.json", "r", encoding="utf-8") as f:
             yt_data = json.load(f)
         courses = yt_data if isinstance(yt_data, list) else yt_data.get("courses", yt_data.get("items", []))
-        
+
         for c in courses:
             cat = str(c.get("category", "Programming")).strip()
             cname = str(c.get("title") or c.get("name") or "Course").strip()
@@ -36,12 +35,12 @@ def main():
                 vlogo = str(v.get("thumbnail") or v.get("poster") or clogo).strip()
 
                 if vid:
-                    stream_url = f"{PROXY_BASE}{vid}"
+                    stream_url = f"{YT_WATCH}{vid}"
                     m3u_lines.append(f'#EXTINF:-1 tvg-logo="{vlogo}" group-title="{group}",{vtitle}')
                     m3u_lines.append(stream_url)
                     count += 1
 
-    print(f"Total proxy links added: {count}")
+    print(f"Total YouTube links added: {count}")
     with open("playlist.m3u", "w", encoding="utf-8") as f:
         f.write("\n".join(m3u_lines))
 
