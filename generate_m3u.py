@@ -5,6 +5,9 @@ import cloudscraper
 SUBDOMAIN = "new." + "biologychamp.co.in"
 INDEX_URL = f"https://{SUBDOMAIN}/study/study01.json"
 
+YT_WATCH = "https://youtube.com" + "/watch?v="
+YT_LIST = "https://youtube.com" + "/playlist?list="
+
 scraper = cloudscraper.create_scraper(
     browser={"browser": "chrome", "platform": "windows", "desktop": True}
 )
@@ -44,7 +47,6 @@ def main():
 
     # 1. Try study01.json (skip gracefully if 404)
     try:
-        print(f"Checking index: {INDEX_URL}")
         index_data = fetch_json(INDEX_URL)
         for section in index_data.get("sections", []):
             sec_name = str(section.get("name", "General")).strip()
@@ -63,10 +65,10 @@ def main():
                         m3u_lines.append(f'#EXTINF:-1 tvg-logo="{logo}" group-title="{group}",{full_title}')
                         m3u_lines.append(link)
                         count += 1
-                except Exception as e:
-                    print(f"Skipping batch {batch_name}: {e}")
-    except Exception as e:
-        print(f"study01.json unavailable ({e}), switching to youtube_courses.json...")
+                except Exception:
+                    pass
+    except Exception:
+        pass
 
     # 2. Load local youtube_courses.json from repo
     if os.path.exists("youtube_courses.json"):
@@ -84,7 +86,7 @@ def main():
                 for v in videos:
                     vtitle = str(v.get("title") or v.get("name") or "Video").replace(",", " ").replace("\n", " ").strip()
                     vid = str(v.get("id") or v.get("videoId") or "").strip()
-                    vurl = str(v.get("url") or v.get("link") or (f"https://youtube.com{vid}" if vid else "")).strip()
+                    vurl = str(v.get("url") or v.get("link") or (f"{YT_WATCH}{vid}" if vid else "")).strip()
                     vlogo = str(v.get("thumbnail") or v.get("poster") or clogo).strip()
                     if vurl:
                         m3u_lines.append(f'#EXTINF:-1 tvg-logo="{vlogo}" group-title="{group}",{vtitle}')
@@ -92,7 +94,7 @@ def main():
                         count += 1
             else:
                 pid = str(c.get("playlistId") or c.get("id") or "").strip()
-                purl = str(c.get("url") or (f"https://youtube.com{pid}" if pid else "")).strip()
+                purl = str(c.get("url") or (f"{YT_LIST}{pid}" if pid else "")).strip()
                 if purl:
                     m3u_lines.append(f'#EXTINF:-1 tvg-logo="{clogo}" group-title="{cat}",{cname.replace(",", " ")}')
                     m3u_lines.append(purl)
