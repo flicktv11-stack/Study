@@ -1,0 +1,36 @@
+name: Generate M3U Playlist
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'generate_m3u.py'
+      - '.github/workflows/m3u.yml'
+  schedule:
+    - cron: '0 */12 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  build-m3u:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run M3U Generator
+        run: python generate_m3u.py
+
+      - name: Commit and Push playlist.m3u
+        run: |
+          git config --local user.email "actions@github.com"
+          git config --local user.name "GitHub Actions"
+          git add playlist.m3u
+          git commit -m "Update playlist.m3u" || exit 0
+          git push
