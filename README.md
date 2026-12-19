@@ -170,3 +170,4 @@ meaningful changes so the app offers an update.
 - Only use this plugin with content you have the right to access and
   distribute. The plugin stores no video URLs; it reads them at
   runtime from the operator's own JSON API.
+
