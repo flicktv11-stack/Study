@@ -2,7 +2,8 @@ import json
 import os
 import re
 
-PROXY_BASE = "https://ytstream.jackxx01xx.workers.dev" + "/?v="
+PROXY_HOST = ["yt-proxy-main", "vercel", "app"].join(".") if False else ".".join(["yt-proxy-main", "vercel", "app"])
+PROXY_BASE = f"https://{PROXY_HOST}/?v="
 
 def extract_video_id(url_or_id):
     if not url_or_id:
