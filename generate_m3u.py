@@ -1,19 +1,20 @@
-import urllib.request
 import json
+import sys
+import requests
 
-BASE_URL = "https://biologychamp.co.in"
-INDEX_URL = BASE_URL + "/study/study01.json"
+SUBDOMAIN = "new." + "biologychamp.co.in"
+INDEX_URL = f"https://{SUBDOMAIN}/study/study01.json"
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Referer": BASE_URL + "/"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": f"https://{SUBDOMAIN}/"
 }
 
 def fetch_json(url):
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        text = resp.read().decode("utf-8", errors="ignore")
-        return json.loads(text)
+    resp = requests.get(url, headers=HEADERS, timeout=20)
+    resp.raise_for_status()
+    return resp.json()
 
 def extract_lectures(node, default_subject=""):
     results = []
@@ -34,8 +35,13 @@ def extract_lectures(node, default_subject=""):
     return results
 
 def main():
-    print("Fetching index:", INDEX_URL)
-    index_data = fetch_json(INDEX_URL)
+    print(f"Fetching: {INDEX_URL}")
+    try:
+        index_data = fetch_json(INDEX_URL)
+    except Exception as e:
+        print(f"ERROR fetching index: {e}")
+        sys.exit(1)
+
     m3u_lines = ["#EXTM3U"]
     count = 0
 
@@ -64,7 +70,7 @@ def main():
             except Exception as e:
                 print(f"Skipping {batch_name}: {e}")
 
-    print(f"Total lectures added: {count}")
+    print(f"Success! Total lectures added: {count}")
     with open("playlist.m3u", "w", encoding="utf-8") as f:
         f.write("\n".join(m3u_lines))
 
