@@ -1,11 +1,11 @@
 name: Build
 
-# https://docs.github.com/en/actions/learn-about-workflows-and-actions/workflow-syntax-for-github-actions#concurrency
 concurrency:
   group: "build"
   cancel-in-progress: true
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
@@ -13,8 +13,6 @@ on:
     paths-ignore:
       - '*.md'
 
-# The "Push builds" step force-pushes to the builds branch with the
-# workflow token, which is read-only by default for this repo.
 permissions:
   contents: write
 
@@ -32,9 +30,6 @@ jobs:
         with:
           ref: "builds"
           path: "builds"
-        # First run: the builds branch does not exist yet, so this
-        # checkout fails. That is expected — the "Push builds" step
-        # below creates the branch as an orphan branch instead.
         continue-on-error: true
 
       - name: Clean old builds
@@ -45,8 +40,6 @@ jobs:
         with:
           java-version: 17
 
-      # ubuntu-latest runners ship the Android SDK with pre-accepted
-      # licenses; install exactly the components the build needs.
       - name: Setup Android SDK
         run: |
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n 1)
@@ -54,10 +47,6 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
           "$SDKM" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      # The CloudStream gradle plugin (com.lagradost.cloudstream3:gradle:local-SNAPSHOT)
-      # is not currently published on JitPack/GitHub Packages (missing JARs), so we
-      # build it from source and publish it to mavenLocal first.
-      # Pinned to a known-good commit for reproducible builds.
       - name: Checkout CloudStream gradle plugin
         uses: actions/checkout@master
         with:
@@ -77,10 +66,6 @@ jobs:
           cp **/build/*.cs3 $GITHUB_WORKSPACE/builds
           cp build/plugins.json $GITHUB_WORKSPACE/builds
 
-      # The manifest the app fetches when you "Add Repository". It must be a
-      # Repository JSON (repo.json), not the plugins.json list. Regenerated
-      # from the repo-root copy with the real user/repo so forks and renames
-      # always get the correct raw URL.
       - name: Write repo.json for builds branch
         run: |
           sed "s|https://raw.githubusercontent.com/[^/]\+/[^/]\+/builds/plugins.json|https://raw.githubusercontent.com/${{ github.repository }}/builds/plugins.json|" \
@@ -96,11 +81,9 @@ jobs:
           fi
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
-          # First run: no builds branch / no commit exists yet, so
-          # there is nothing to amend — create an orphan branch.
           if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
             git checkout --orphan builds
           fi
           git add .
-          git commit -m "Build $GITHUB_SHA" || exit 0   # do not error if nothing to commit
+          git commit -m "Build $GITHUB_SHA" || exit 0
           git push --force origin builds
